@@ -1,0 +1,19 @@
+Added Component: Designator=C46(C0402)
+Added Component: Designator=C47(C0402)
+Added Component: Designator=C48(C0402)
+Added Component: Designator=C49(C0402)
+Added Component: Designator=C50(C0402)
+Added Pin To Net: NetName=+4.5V Pin=C46-1
+Added Pin To Net: NetName=GND Pin=C46-2
+Added Pin To Net: NetName=+4.5V Pin=C47-1
+Added Pin To Net: NetName=+4.5V Pin=C48-1
+Added Pin To Net: NetName=GND Pin=C48-2
+Added Pin To Net: NetName=+4.5V Pin=C49-1
+Added Pin To Net: NetName=GND Pin=C49-2
+Added Pin To Net: NetName=GND Pin=C50-1
+Added Pin To Net: NetName=HALFVREF Pin=C50-2
+Added Member To Class: ClassName=TIA Member=Component C46 100nF/50V-C0402-5%
+Added Member To Class: ClassName=TIA Member=Component C47 100nF/50V-C0402-5%
+Added Member To Class: ClassName=TIA Member=Component C48 100nF/50V-C0402-5%
+Added Member To Class: ClassName=TIA Member=Component C49 100nF/50V-C0402-5%
+Added Member To Class: ClassName=POWER Member=Component C50 100nF/50V-C0402-5%

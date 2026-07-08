@@ -1,0 +1,3 @@
+Change Component Designator: OldDesignator=J3 NewDesignator=J4
+Added Pin To Net: NetName=GND Pin=J3-3
+Added Member To Class: ClassName=POWER Member=Component J4 SIP2P54-3P-VI-M

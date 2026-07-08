@@ -1,0 +1,5 @@
+Change Component Footprint: Designator=J3 Old Footprint=SIP2P54-4P-VI-M New Footprint=SIP2P54-8P-VI-M
+Added Pin To Net: NetName=SCK_ADC Pin=J3-5
+Added Pin To Net: NetName=LAMP Pin=J3-6
+Added Pin To Net: NetName=MISO_ADC Pin=J3-7
+Added Pin To Net: NetName=BUSY Pin=J3-8

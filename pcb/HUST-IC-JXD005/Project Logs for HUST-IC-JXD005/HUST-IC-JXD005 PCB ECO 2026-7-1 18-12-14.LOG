@@ -1,0 +1,6 @@
+Removed Pin From Net: NetName=+4.5V Pin=C48-1
+Removed Pin From Net: NetName=GND Pin=C48-2
+Removed Pin From Net: NetName=+4.5V Pin=C49-1
+Removed Pin From Net: NetName=GND Pin=C49-2
+Removed Member From Class: ClassName=TIA Member=C48
+Removed Member From Class: ClassName=TIA Member=C49

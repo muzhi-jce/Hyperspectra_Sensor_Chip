@@ -1,0 +1,22 @@
+----------------------------------------------------------------------------------------------------------------------------------
+NCDrill File Report For: HUST-IC-JXD005.PcbDoc   2026/7/8  10:07:46
+----------------------------------------------------------------------------------------------------------------------------------
+
+Layer Pair : Top Layer to Bottom Layer
+ASCII RoundHoles File : HUST-IC-JXD005-RoundHoles.TXT
+ASCII SlotHoles File : HUST-IC-JXD005-SlotHoles.TXT
+
+Tool       Hole Size               Hole Tolerance               Hole Type       Hole Count   Plated         Tool Travel
+----------------------------------------------------------------------------------------------------------------------------------
+T1      12mil (0.305mm)                                           Round             84        PTH        7.83inch (198.83mm)
+T2      35mil (0.9mm)                                             Round             4         PTH        1.48inch (37.62mm)
+T3      39mil (1mm)                                               Slot              5         PTH        2.16inch (54.85mm)
+T4      39mil (1.001mm)                                           Round             8         PTH        0.70inch (17.78mm)
+T5      40mil (1.021mm)                                           Round             3         PTH        0.20inch (5.08mm)
+T6      98mil (2.5mm)                                             Round             2         PTH        1.42inch (36.00mm)
+T7      98mil (2.5mm)                                             Slot              1         PTH        0.41inch (10.50mm)
+T8      20mil (0.5mm)                                             Round             27        NPTH       1.27inch (32.32mm)
+----------------------------------------------------------------------------------------------------------------------------------
+Totals                                                                              134
+
+Total Processing Time (hh:mm:ss) : 00:00:00

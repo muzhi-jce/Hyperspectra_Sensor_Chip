@@ -1,0 +1,13 @@
+Output: NC Drill Files
+Type  : NC Drill
+From  : Project [HUST-IC-JXD005.PrjPcb]
+   Generated File[HUST-IC-JXD005-RoundHoles.TXT]
+   Generated File[HUST-IC-JXD005-SlotHoles.TXT]
+   Generated File[HUST-IC-JXD005.LDP]
+   Generated File[HUST-IC-JXD005.DRR]
+
+
+Files Generated   : 4
+Documents Printed : 0
+
+Finished Output Generation At 10:07:46 On 2026/7/8

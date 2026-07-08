@@ -1,0 +1,5 @@
+Removed Pin From Net: NetName=NetC5_2 Pin=J2-3
+Change Component DesignItemId : Designator=J2 Old DesignItemId=CONN-TH_XHB-3AW New DesignItemId=SIP2P54-2P-VI-M
+Change Component Footprint: Designator=J2 Old Footprint=CONN-TH_XHB-3AW New Footprint=SIP2P54-2P-VI-M
+Change Component Comment : Designator=J2 Old Comment=XHB-3AW New Comment=SIP2P54-2P-VI-M
+Added Pin To Net: NetName=NetC5_2 Pin=J2-2
