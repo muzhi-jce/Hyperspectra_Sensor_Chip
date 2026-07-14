@@ -17,7 +17,8 @@
 
 /* --- Measurement constants --- */
 #define NUM_CHANNELS      16
-#define LAMP_SETTLE_MS    300
+#define LAMP_DARK_SETTLE_MS   1000
+#define LAMP_LIGHT_SETTLE_MS  2000
 #define VREF_UV           4096000   /* 4.096 V reference (REF2940) */
 
 /* --- Data storage --- */
@@ -139,7 +140,7 @@ static void cmd_meas_ref(void)
 
     /* Step 1: Dark measurement (lamp OFF) */
     lamp_off();
-    vTaskDelay(pdMS_TO_TICKS(LAMP_SETTLE_MS));
+    vTaskDelay(pdMS_TO_TICKS(LAMP_DARK_SETTLE_MS));
 
     ESP_LOGI(TAG, "Scanning dark ...");
     if (scan_channels(g_dark_raw) != 0) {
@@ -152,7 +153,7 @@ static void cmd_meas_ref(void)
 
     /* Step 2: Light measurement (lamp ON) */
     lamp_on();
-    vTaskDelay(pdMS_TO_TICKS(LAMP_SETTLE_MS));
+    vTaskDelay(pdMS_TO_TICKS(LAMP_LIGHT_SETTLE_MS));
 
     ESP_LOGI(TAG, "Scanning light ...");
     if (scan_channels(g_light_raw) != 0) {
@@ -173,7 +174,7 @@ static void cmd_meas_sample(void)
     fflush(stdout);
 
     lamp_on();
-    vTaskDelay(pdMS_TO_TICKS(LAMP_SETTLE_MS));
+    vTaskDelay(pdMS_TO_TICKS(LAMP_LIGHT_SETTLE_MS));
 
     ESP_LOGI(TAG, "Scanning sample ...");
     if (scan_channels(g_sample_raw) != 0) {

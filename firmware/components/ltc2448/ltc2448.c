@@ -115,7 +115,7 @@ esp_err_t ltc2448_init(void)
         .clock_source     = SPI_CLK_SRC_DEFAULT,
         .clock_speed_hz   = 1 * 1000 * 1000, /* 1 MHz */
         .spics_io_num     = CONFIG_LTC2448_CS_PIN,
-        .flags            = SPI_DEVICE_HALFDUPLEX,
+        .flags            = 0,
         .queue_size       = 1,
         .pre_cb           = NULL,
         .post_cb          = NULL,
