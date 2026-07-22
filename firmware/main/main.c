@@ -207,15 +207,8 @@ void app_main(void)
         return;
     }
 
-    /* Prime the pipeline: after init, CH0 conversion is running.
-     * Do a dummy read to discard any stale data and set CH1.
-     * Then scan once to prime CH0 for the next scan. */
-    int32_t dummy = ltc2448_read(1);
-    if (dummy == INT32_MIN) {
-        printf("FATAL: ADC read failed\n");
-        fflush(stdout);
-        return;
-    }
+    /* After init, CH0 single-ended conversion is complete.
+     * scan_channels will read CH0 as results[0], CH1 as results[1], etc. */
 
     printf("\n=== Hyperspectra Sensor Ready ===\n");
     cmd_help();

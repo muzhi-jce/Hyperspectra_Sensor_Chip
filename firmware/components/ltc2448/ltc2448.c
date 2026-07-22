@@ -17,10 +17,10 @@ static bool initialized = false;
 static inline uint32_t build_sdi_cmd(uint8_t channel, ltc2448_osr_t osr,
                                      ltc2448_speed_mode_t speed)
 {
-    uint8_t odd  = (channel >> 3) & 0x01;
-    uint8_t a2   = (channel >> 2) & 0x01;
-    uint8_t a1   = (channel >> 1) & 0x01;
-    uint8_t a0   =  channel       & 0x01;
+    uint8_t odd  = (channel >> 0) & 0x01;
+    uint8_t a0   = (channel >> 1) & 0x01;
+    uint8_t a1   = (channel >> 2) & 0x01;
+    uint8_t a2   = (channel >> 3) & 0x01;
 
     uint8_t osr3 = (osr >> 3) & 0x01;
     uint8_t osr2 = (osr >> 2) & 0x01;
@@ -28,32 +28,40 @@ static inline uint32_t build_sdi_cmd(uint8_t channel, ltc2448_osr_t osr,
     uint8_t osr0 =  osr       & 0x01;
 
     uint16_t cmd16 = 0;
-    cmd16 |= (1 << 12);            /* bit12: always 1 (enable command) */
-    cmd16 |= (0 << 11);            /* bit11: always 0 */
-    cmd16 |= (1 << 10);            /* bit10: EN = 1 */
-    cmd16 |= (1 <<  9);            /* bit9:  SGL = 1 (single-ended, IN- = COM) */
-    cmd16 |= (a2  <<  8);
-    cmd16 |= (a1  <<  7);
-    cmd16 |= (a0  <<  6);
-    cmd16 |= (osr3 << 5);
-    cmd16 |= (osr2 << 4);
-    cmd16 |= (osr1 << 3);
-    cmd16 |= (osr0 << 2);
-    cmd16 |= (speed << 1);         /* bit1: TWOX */
-    cmd16 |= (odd  <<  0);         /* bit0: ODD */
+    cmd16 |= (1 << 12);            /* bit31: always 1 (start command) */
+    cmd16 |= (0 << 11);            /* bit30: always 0 */
+    cmd16 |= (1 << 10);            /* bit29: EN = 1 */
+    cmd16 |= (1 <<  9);            /* bit28: SGL = 1 (single-ended, IN- = COM) */
+    cmd16 |= (odd  <<  8);         /* bit27: ODD */
+    cmd16 |= (a2   <<  7);         /* bit26: A2 */
+    cmd16 |= (a1   <<  6);         /* bit25: A1 */
+    cmd16 |= (a0   <<  5);         /* bit24: A0 */
+    cmd16 |= (osr3 <<  4);         /* bit23: OSR3 */
+    cmd16 |= (osr2 <<  3);         /* bit22: OSR2 */
+    cmd16 |= (osr1 <<  2);         /* bit21: OSR1 */
+    cmd16 |= (osr0 <<  1);         /* bit20: OSR0 */
+    cmd16 |= (speed << 0);         /* bit19: TWOX */
 
-    return ((uint32_t)cmd16) << 19; /* 13-bit cmd placed at bits 31-19 of 32-bit word */
+    /* ESP32 is little-endian: SPI sends LSB-byte first.
+     * LTC2448 expects bit31 first, so byte-swap the word. */
+    return __builtin_bswap32(((uint32_t)cmd16) << 19);
 }
 
 static int32_t extract_result(uint32_t raw)
 {
+    /* LTC2448 outputs SDO on SCK falling edge. In SPI mode 1 (CPHA=1),
+     * the master samples MISO on the FALLING edge, matching the LTC2448's
+     * output timing.  No adjustment needed. */
     uint8_t  eoc = (raw >> 31) & 0x01;
     uint8_t  dmy = (raw >> 30) & 0x01;
     uint8_t  sig = (raw >> 29) & 0x01;
     uint32_t code24 = (raw >> 5) & 0x00FFFFFF;
 
-    if (eoc != 0 || dmy != 0) {
-        ESP_LOGW(TAG, "Status anomaly – EOC=%d DMY=%d", eoc, dmy);
+    if (eoc != 0) {
+        ESP_LOGW(TAG, "EOC=%d (should be 0)", eoc);
+    }
+    if (dmy != 0) {
+        ESP_LOGW(TAG, "DMY=%d (should be 0)", dmy);
     }
 
     /* Status check: overrange / underrange */
@@ -111,10 +119,12 @@ esp_err_t ltc2448_init(void)
         .command_bits     = 0,
         .address_bits     = 0,
         .dummy_bits       = 0,
-        .mode             = 0,             /* CPOL=0, CPHA=0 */
+        .mode             = 1,             /* CPOL=0, CPHA=1 - sample MISO on SCK falling edge */
         .clock_source     = SPI_CLK_SRC_DEFAULT,
-        .clock_speed_hz   = 1 * 1000 * 1000, /* 1 MHz */
+        .clock_speed_hz   = 500 * 1000,    /* 500 kHz */
         .spics_io_num     = CONFIG_LTC2448_CS_PIN,
+        .cs_ena_pretrans  = 2,             /* 2 half-cycles CS↓→SCK */
+        .cs_ena_posttrans = 2,             /* 2 half-cycles SCK→CS↑ */
         .flags            = 0,
         .queue_size       = 1,
         .pre_cb           = NULL,
@@ -134,15 +144,18 @@ esp_err_t ltc2448_init(void)
         vTaskDelay(1);
     }
 
-    /* Prime: read and discard default result, set first channel */
+    /* Prime: read default result and set CH0 for first conversion */
     uint32_t tx = build_sdi_cmd(0, current_osr, current_speed);
+    uint32_t rx = 0;
     spi_transaction_t trans = {
         .tx_buffer = &tx,
-        .rx_buffer = NULL,
+        .rx_buffer = &rx,
         .length    = 32,
     };
     ret = spi_device_transmit(spi_handle, &trans);
     if (ret != ESP_OK) return ret;
+    int32_t boot_result = extract_result(__builtin_bswap32(rx));
+    ESP_LOGI(TAG, "Boot conversion: %ld raw", (long)boot_result);
 
     last_channel = 0;
     initialized  = true;
@@ -180,7 +193,7 @@ int32_t ltc2448_read(uint8_t next_channel)
     }
 
     last_channel = next_channel;
-    return extract_result(rx);
+    return extract_result(__builtin_bswap32(rx));
 }
 
 void ltc2448_set_osr(ltc2448_osr_t osr, ltc2448_speed_mode_t speed)
