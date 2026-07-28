@@ -248,11 +248,13 @@ static void cmd_meas_ref(void)
     if (scan_channels(g_light_raw) != 0) {
         printf("ERROR: light scan failed\n");
         fflush(stdout);
+        lamp_off();
         return;
     }
     g_light_valid = true;
     send_data("LIGHT", g_light_raw);
 
+    lamp_off();
     printf(">>> Reference measurement done.\n");
     fflush(stdout);
 }
@@ -269,11 +271,13 @@ static void cmd_meas_sample(void)
     if (scan_channels(g_sample_raw) != 0) {
         printf("ERROR: sample scan failed\n");
         fflush(stdout);
+        lamp_off();
         return;
     }
     g_sample_valid = true;
     send_data("SAMPLE", g_sample_raw);
 
+    lamp_off();
     printf(">>> Sample measurement done.\n");
     fflush(stdout);
 }
