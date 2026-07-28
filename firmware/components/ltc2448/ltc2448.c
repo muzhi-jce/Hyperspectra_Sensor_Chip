@@ -119,7 +119,7 @@ esp_err_t ltc2448_init(void)
         .command_bits     = 0,
         .address_bits     = 0,
         .dummy_bits       = 0,
-        .mode             = 1,             /* CPOL=0, CPHA=1 - sample MISO on SCK falling edge */
+        .mode             = 0,             /* CPOL=0, CPHA=0: SDI latched on SCK↑, SDO output on SCK↓ */
         .clock_source     = SPI_CLK_SRC_DEFAULT,
         .clock_speed_hz   = 500 * 1000,    /* 500 kHz */
         .spics_io_num     = CONFIG_LTC2448_CS_PIN,

@@ -20,6 +20,7 @@
 #define LAMP_DARK_SETTLE_MS   1000
 #define LAMP_LIGHT_SETTLE_MS  2000
 #define VREF_UV           4096000   /* 4.096 V reference (REF2940) */
+#define SCAN_CH_COUNT     (NUM_CHANNELS + 1)  /* 16 ch + 1 dummy */
 
 /* --- Data storage --- */
 static int32_t g_dark_raw[NUM_CHANNELS];
@@ -28,6 +29,10 @@ static int32_t g_sample_raw[NUM_CHANNELS];
 static bool g_dark_valid  = false;
 static bool g_light_valid = false;
 static bool g_sample_valid = false;
+
+/* OSR state – synced with ltc2448 driver */
+static uint32_t          g_osr_val = 256;
+static ltc2448_speed_mode_t g_osr_speed = LTC2448_SPEED_1X;
 
 /* Forward declarations */
 static void lamp_on(void);
@@ -39,6 +44,7 @@ static void cmd_help(void);
 static void cmd_status(void);
 static void cmd_meas_ref(void);
 static void cmd_meas_sample(void);
+static void cmd_osr(const char *args);
 static void trim_newline(char *str);
 
 /* ================================================================ */
@@ -82,13 +88,12 @@ static void trim_newline(char *str)
 
 static int scan_channels(int32_t *results)
 {
-    /* The LTC2448 pipeline:
-     *   After the previous ltc2448_read(n), channel n conversion is in
-     *   progress.  We call ltc2448_read(m) to get channel n's result
-     *   and set channel m for the next conversion.
-     *
-     *   Before entering this function, the last ltc2448_read() call
-     *   would have set channel 0.  So the first read here gets CH0. */
+    /* Dummy read to synchronize pipeline and ensure alignment.
+     * Discards the first ambiguous result (boot diff or CH0) and
+     * sets CH0 for the first real conversion. */
+    ltc2448_read(0);
+
+    /* Read CH0 first, stepping CH0→CH15 */
     for (int i = 0; i < NUM_CHANNELS; i++) {
         uint8_t next = (uint8_t)((i + 1) % NUM_CHANNELS);
         int32_t code = ltc2448_read(next);
@@ -114,12 +119,96 @@ static void send_data(const char *label, const int32_t *raw)
 
 /* ================================================================ */
 
+static const uint32_t OSR_TABLE[] = { 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768 };
+static const int OSR_TABLE_LEN = sizeof(OSR_TABLE) / sizeof(OSR_TABLE[0]);
+
+static ltc2448_osr_t osr_val_to_enum(uint32_t val)
+{
+    switch (val) {
+        case 64:    return LTC2448_OSR_64;
+        case 128:   return LTC2448_OSR_128;
+        case 256:   return LTC2448_OSR_256;
+        case 512:   return LTC2448_OSR_512;
+        case 1024:  return LTC2448_OSR_1024;
+        case 2048:  return LTC2448_OSR_2048;
+        case 4096:  return LTC2448_OSR_4096;
+        case 8192:  return LTC2448_OSR_8192;
+        case 16384: return LTC2448_OSR_16384;
+        case 32768: return LTC2448_OSR_32768;
+        default:    return LTC2448_OSR_KEEP;
+    }
+}
+
+static void cmd_osr(const char *args)
+{
+    if (args == NULL || strlen(args) == 0) {
+        float t_ch = (float)g_osr_val * 0.104f;
+        if (g_osr_speed == LTC2448_SPEED_2X) t_ch *= 0.5f;
+        printf("OSR: %lu (%luX)  per-channel: ~%.0f ms  full-scan: ~%.0f ms\n",
+               (unsigned long)g_osr_val,
+               (unsigned long)(g_osr_speed == LTC2448_SPEED_2X ? 2 : 1),
+               t_ch, t_ch * SCAN_CH_COUNT);
+        printf("Available: ");
+        for (int i = 0; i < OSR_TABLE_LEN; i++)
+            printf("%lu%s", (unsigned long)OSR_TABLE[i],
+                   (i == OSR_TABLE_LEN - 1) ? "\n" : " ");
+        printf("Usage: OSR <val> [1X|2X]\n");
+        fflush(stdout);
+        return;
+    }
+
+    char buf[32];
+    strncpy(buf, args, sizeof(buf) - 1);
+    buf[sizeof(buf) - 1] = '\0';
+
+    char *token = strtok(buf, " ");
+    if (token == NULL) { cmd_osr(NULL); return; }
+
+    uint32_t val = (uint32_t)atoi(token);
+    ltc2448_osr_t osr_enum = osr_val_to_enum(val);
+    if (osr_enum == LTC2448_OSR_KEEP) {
+        printf("Invalid OSR. Valid: ");
+        for (int i = 0; i < OSR_TABLE_LEN; i++)
+            printf("%lu ", (unsigned long)OSR_TABLE[i]);
+        printf("\n");
+        fflush(stdout);
+        return;
+    }
+
+    ltc2448_speed_mode_t speed = LTC2448_SPEED_1X;
+    token = strtok(NULL, " ");
+    if (token != NULL) {
+        if (strcmp(token, "2X") == 0 || strcmp(token, "2x") == 0)
+            speed = LTC2448_SPEED_2X;
+        else if (strcmp(token, "1X") != 0 && strcmp(token, "1x") != 0) {
+            printf("Invalid speed (use 1X or 2X)\n");
+            fflush(stdout);
+            return;
+        }
+    }
+
+    ltc2448_set_osr(osr_enum, speed);
+    g_osr_val   = val;
+    g_osr_speed = speed;
+
+    float t_ch = (float)val * 0.104f;
+    if (speed == LTC2448_SPEED_2X) t_ch *= 0.5f;
+    printf("OSR set to %lu (%luX)  per-channel: ~%.0f ms  full-scan: ~%.0f ms\n",
+           (unsigned long)val,
+           (unsigned long)(speed == LTC2448_SPEED_2X ? 2 : 1),
+           t_ch, t_ch * SCAN_CH_COUNT);
+    fflush(stdout);
+}
+
+/* ================================================================ */
+
 static void cmd_help(void)
 {
     printf("Commands:\n");
     printf("  REF      – measure reference (dark + light)\n");
     printf("  SAMPLE   – measure sample (light on)\n");
     printf("  STATUS   – show lamp state & data validity\n");
+    printf("  OSR      – show/set oversampling ratio (current: %lu)\n", (unsigned long)g_osr_val);
     printf("  HELP     – this help\n");
     fflush(stdout);
 }
@@ -233,6 +322,8 @@ void app_main(void)
             cmd_meas_sample();
         } else if (strcmp(cmd, "STATUS") == 0 || strcmp(cmd, "STAT") == 0) {
             cmd_status();
+        } else if (strncmp(cmd, "OSR", 3) == 0) {
+            cmd_osr((strlen(cmd) > 3) ? (cmd + 4) : NULL);
         } else if (strcmp(cmd, "HELP") == 0 || strcmp(cmd, "?") == 0) {
             cmd_help();
         } else {
