@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+    #!/usr/bin/env python3
 """
 Hyperspectra Sensor Data Capture & Plot Tool
 

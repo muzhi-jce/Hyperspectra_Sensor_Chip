@@ -17,6 +17,12 @@ import argparse
 
 VREF_UV = 4_096_000       # 4.096 V reference
 NUM_CH = 16
+CHANNEL_MAP = [6, 7, 0, 1, 2, 3, 4, 5, 9, 8, 15, 14, 13, 12, 11, 10]
+
+
+def _remap(codes: list[int]) -> list[int]:
+    """Apply CHANNEL_MAP: physical CH i <- logical CH CHANNEL_MAP[i]"""
+    return [codes[CHANNEL_MAP[i]] for i in range(NUM_CH)]
 
 
 def code_to_uv(code: int) -> float:
@@ -130,10 +136,10 @@ def main():
         for i, line in enumerate(ref_lines):
             if line.startswith("<DARK>"):
                 next_line = ref_lines[i+1] if i+1 < len(ref_lines) else ""
-                dark_codes = parse_frame("DARK", next_line)
+                dark_codes = _remap(parse_frame("DARK", next_line))
             elif line.startswith("<LIGHT>"):
                 next_line = ref_lines[i+1] if i+1 < len(ref_lines) else ""
-                light_codes = parse_frame("LIGHT", next_line)
+                light_codes = _remap(parse_frame("LIGHT", next_line))
 
         if dark_codes:
             display_set("DARK  (lamp OFF)", dark_codes)
@@ -149,7 +155,7 @@ def main():
         for i, line in enumerate(sample_lines):
             if line.startswith("<SAMPLE>"):
                 next_line = sample_lines[i+1] if i+1 < len(sample_lines) else ""
-                sample_codes = parse_frame("SAMPLE", next_line)
+                sample_codes = _remap(parse_frame("SAMPLE", next_line))
 
         if sample_codes:
             display_set("SAMPLE (lamp ON)", sample_codes)

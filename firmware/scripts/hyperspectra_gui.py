@@ -32,6 +32,7 @@ from matplotlib.figure import Figure
 # ---------------------------------------------------------------------------
 VREF_UV = 4_096_000
 NUM_CH = 16
+CHANNEL_MAP = [6, 7, 0, 1, 2, 3, 4, 5, 9, 8, 15, 14, 13, 12, 11, 10]
 OSR_VALUES = [64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]
 BAUD_RATES = [9600, 115200, 230400, 460800, 921600]
 
@@ -365,6 +366,10 @@ class HyperspectraGUI:
         if kind == "frame_tag":
             self.pending_frame = msg
 
+    def _remap(self, codes: list[int]) -> list[int]:
+        """Apply CHANNEL_MAP: physical CH i <- logical CH CHANNEL_MAP[i]"""
+        return [codes[CHANNEL_MAP[i]] for i in range(NUM_CH)]
+
     def _handle_data(self, entry: tuple):
         kind, codes = entry
         if kind != "channel_data" or codes is None:
@@ -373,12 +378,14 @@ class HyperspectraGUI:
         tag = self.pending_frame
         self.pending_frame = None
 
+        remapped = self._remap(codes)
+
         if tag == "DARK":
-            self.dark_codes = codes
+            self.dark_codes = remapped
         elif tag == "LIGHT":
-            self.light_codes = codes
+            self.light_codes = remapped
         elif tag == "SAMPLE":
-            self.sample_codes = codes
+            self.sample_codes = remapped
         else:
             return
 
